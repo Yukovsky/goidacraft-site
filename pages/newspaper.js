@@ -1,289 +1,225 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react'
-import Head from 'next/head'
+import { useCallback, useEffect, useState } from 'react'
+import Link from 'next/link'
+import { useRouter } from 'next/router'
+import Seo from '../components/Seo'
+import { IconArrow, IconDownload, IconExternal, IconRefresh, IconTelegram } from '../components/Icons'
+import { ISSUES_FOLDER, loadIssues, readableDate } from '../lib/newspaper'
+import { LINKS, RELEASE, SITE_URL } from '../lib/site'
 
-const CDN = 'https://cdn.jsdelivr.net/gh/Yukovsky/goidacraft-newspaper@main'
+// Газета на тёплом столе редакции. Выбор номера меняет адрес (?issue=N) и попадает в историю,
+// поэтому прямая ссылка, перезагрузка и «Назад» работают. Стрелки ← и → листают номера.
 
 export default function NewspaperPage() {
-  const [issues, setIssues]       = useState([])
-  const [current, setCurrent]     = useState(0)
-  const [loaded, setLoaded]       = useState(false)
-  const [downloading, setDl]      = useState(false)
-  const [isIOS, setIsIOS]         = useState(false)
-  const issuesRef = useRef([])
-  const lockRef   = useRef(false)
+  const router = useRouter()
+  const [issues, setIssues] = useState([])
+  const [state, setState] = useState('loading')
+  const [isIOS, setIsIOS] = useState(false)
+  const [dl, setDl] = useState('idle')
 
-  const handleDownload = useCallback(async (issue) => {
-    if (downloading) return
-    setDl(true)
-    try {
-      const res  = await fetch(issue.src)
-      const blob = await res.blob()
-      const url  = URL.createObjectURL(blob)
-      const a    = document.createElement('a')
-      a.href     = url
-      a.download = `Газета-Гойдакрафт-Выпуск-${issue.num}.pdf`
-      document.body.appendChild(a)
-      a.click()
-      document.body.removeChild(a)
-      URL.revokeObjectURL(url)
-    } catch {
-      window.open(issue.src, '_blank', 'noopener,noreferrer')
-    } finally {
-      setDl(false)
+  const published = RELEASE.newspaperPublished
+
+  const load = useCallback((force) => {
+    if (!published) {
+      setState('soon')
+      return
     }
-  }, [downloading])
-
-  useEffect(() => {
-    setIsIOS(/iPad|iPhone|iPod/.test(navigator.userAgent) && !('MSStream' in window))
-  }, [])
-
-  useEffect(() => {
-    fetch(`${CDN}/manifest.json`)
-      .then(r => r.json())
-      .then(data => {
-        const arr = Object.entries(data.issues)
-          .sort((a, b) => Number(a[0]) - Number(b[0]))
-          .map(([n, info]) => ({
-            num: Number(n),
-            date:  info.date,
-            title: info.title,
-            src:   `${CDN}/issues/issue-${n}.pdf`,
-          }))
-        issuesRef.current = arr
-        setIssues(arr)
-        setCurrent(arr.length - 1)
-        setLoaded(true)
+    setState('loading')
+    loadIssues({ force })
+      .then((list) => {
+        setIssues(list)
+        setState(list.length ? 'ready' : 'empty')
       })
-      .catch(() => {})
-  }, [])
+      .catch(() => setState('error'))
+  }, [published])
 
-  const go = useCallback((dir) => {
-    if (lockRef.current) return
-    const len = issuesRef.current.length
-    if (!len) return
-    setCurrent(prev => {
-      const next = prev + dir
-      if (next < 0 || next >= len) return prev
-      lockRef.current = true
-      setTimeout(() => { lockRef.current = false }, 300)
-      return next
-    })
-  }, [])
-
-  const jumpTo = useCallback((idx) => {
-    if (lockRef.current) return
-    if (idx < 0 || idx >= issuesRef.current.length) return
-    setCurrent(prev => {
-      if (prev === idx) return prev
-      lockRef.current = true
-      setTimeout(() => { lockRef.current = false }, 300)
-      return idx
-    })
-  }, [])
+  useEffect(() => { load(false) }, [load])
 
   useEffect(() => {
-    const onKey = e => {
-      if (e.key === 'ArrowLeft')  go(-1)
-      if (e.key === 'ArrowRight') go(1)
+    const ua = navigator.userAgent || ''
+    const iPadOS = navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1
+    setIsIOS(/iPad|iPhone|iPod/.test(ua) || iPadOS)
+  }, [])
+
+  const requested = router.isReady ? Number(router.query.issue) : NaN
+  const found = Number.isFinite(requested) ? issues.findIndex((i) => i.num === requested) : -1
+  const currentIdx = issues.length ? (found >= 0 ? found : issues.length - 1) : -1
+  const issue = currentIdx >= 0 ? issues[currentIdx] : null
+
+  const select = useCallback((num) => {
+    setDl('idle')
+    router.push({ pathname: router.pathname, query: { issue: num } }, undefined, { shallow: true, scroll: false }).catch(() => {})
+  }, [router])
+
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return
+      const tag = (e.target && e.target.tagName) || ''
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || (e.target && e.target.isContentEditable)) return
+      if (currentIdx < 0) return
+      if (e.key === 'ArrowLeft' && currentIdx > 0) select(issues[currentIdx - 1].num)
+      if (e.key === 'ArrowRight' && currentIdx < issues.length - 1) select(issues[currentIdx + 1].num)
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [go])
+  }, [currentIdx, issues, select])
 
-  const issue = issues[current]
+  async function download() {
+    if (!issue || dl === 'busy') return
+    setDl('busy')
+    try {
+      const res = await fetch(issue.src)
+      if (!res.ok) throw new Error(`HTTP ${res.status}`)
+      const blob = await res.blob()
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `Газета-Гойдакрафт-выпуск-${issue.num}.pdf`
+      document.body.appendChild(a)
+      a.click()
+      a.remove()
+      setTimeout(() => URL.revokeObjectURL(url), 2000)
+      setDl('idle')
+    } catch (_) {
+      setDl('failed')
+    }
+  }
+
+  const date = issue ? readableDate(issue.date) : ''
 
   return (
     <>
-      <Head>
-        <title>Серверная газета Гойдакрафт — Архив выпусков PDF</title>
-        <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <meta name="description" content="Серверная газета Гойдакрафта — архив выпусков PDF. Хроники событий, объявления и история Minecraft сервера. Читайте онлайн или скачивайте." />
-        <meta name="keywords" content="газета гойдакрафт, goidacraft газета, серверная газета minecraft, хроники сервера гойдакрафт, новости гойдакрафт, архив выпусков, minecraft сервер газета" />
-        <link rel="canonical" href="https://goidacraft.online/newspaper/" />
-        {/* Open Graph */}
-        <meta property="og:type" content="website" />
-        <meta property="og:url" content="https://goidacraft.online/newspaper/" />
-        <meta property="og:title" content="Серверная газета Гойдакрафт — Архив выпусков" />
-        <meta property="og:description" content="Официальный архив серверной газеты Гойдакрафта в PDF. Хроники, события и объявления Minecraft сервера с Create: Aeronautics." />
-        <meta property="og:image" content="https://goidacraft.online/assets/img/goidalogo.png" />
-        {/* Twitter */}
-        <meta name="twitter:title" content="Серверная газета Гойдакрафт — Архив выпусков" />
-        <meta name="twitter:description" content="Официальный архив серверной газеты Гойдакрафта в PDF. Хроники, события и объявления Minecraft сервера с Create: Aeronautics." />
-        <meta name="twitter:image" content="https://goidacraft.online/assets/img/goidalogo.png" />
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({
-          "@context": "https://schema.org",
-          "@type": "CollectionPage",
-          "name": "Серверная газета Гойдакрафт",
-          "url": "https://goidacraft.online/newspaper/",
-          "description": "Официальный архив серверной газеты Гойдакрафта — хроники событий, объявления и история Minecraft сервера с Create: Aeronautics.",
-          "inLanguage": "ru",
-          "isPartOf": { "@type": "WebSite", "name": "Гойдакрафт", "url": "https://goidacraft.online" },
-          "publisher": { "@type": "Organization", "name": "Гойдакрафт", "url": "https://goidacraft.online" }
-        }) }} />
-      </Head>
-
-      {/* Page header */}
-      <section className="page-head nwp-page-head">
-        <div className="container">
-          <span className="eyebrow">Гойдакрафт · Типография</span>
-          <h1>Серверная газета</h1>
-          <p>Официальный хронограф событий, объявлений и хроник на борту</p>
+      <Seo
+        title="Серверная газета Гойдакрафта: свежий выпуск и архив PDF"
+        description="Серверная газета Гойдакрафта: свежий выпуск и архив номеров в PDF. Хроники, события и объявления сервера. Читайте онлайн или скачивайте."
+        path="/newspaper/"
+        jsonLd={{ '@context': 'https://schema.org', '@type': 'CollectionPage', name: 'Серверная газета Гойдакрафт', url: `${SITE_URL}/newspaper/`, inLanguage: 'ru' }}
+      />
+      <section className="page-hero ph-paper" aria-labelledby="paper-title">
+        <div className="ph-lamp" aria-hidden="true" />
+        <div className="wrap inner">
+          <h1 id="paper-title" className="h-page" data-reveal>Газета</h1>
+          <p className="lead" data-reveal style={{ '--d': 1 }}>
+            {published
+              ? 'Репортажи, интервью и снимки с внутриигровых фотоаппаратов. Свежий номер на столе, архив в папке справа.'
+              : 'Репортажи, интервью и снимки с внутриигровых фотоаппаратов. Первый номер нового сезона выйдет после первых событий в долине.'}
+          </p>
         </div>
-        <span className="cog cog-large cog-spin" aria-hidden="true"
-          style={{ position: 'absolute', right: '7%', top: '8%', width: 90, height: 90, opacity: 0.1, pointerEvents: 'none' }} />
-        <span className="cog cog-small cog-spin ccw" aria-hidden="true"
-          style={{ position: 'absolute', right: '13%', top: '60%', width: 56, height: 56, opacity: 0.08, pointerEvents: 'none' }} />
-        <span className="cog cog-large cog-spin ccw" aria-hidden="true"
-          style={{ position: 'absolute', left: '4%', top: '18%', width: 72, height: 72, opacity: 0.07, pointerEvents: 'none' }} />
       </section>
 
-      {!loaded ? (
-        <section style={{ padding: '80px var(--space-page-x)', textAlign: 'center' }}>
-          <p className="nwp-loading-text">Печатный станок разогревается…</p>
-        </section>
-      ) : (
-        <section className="nwp-press">
-          <div className="nwp-inner">
-
-            {/* Blueprint label */}
-            <div className="nwp-label-row">
-              <span className="nwp-label-line" />
-              <span className="nwp-label-text">Архив выпусков · {issues.length} изданий</span>
-              <span className="nwp-label-line nwp-label-line-r" />
-            </div>
-
-            {/* Issue selector cards (tabs) */}
-            <div className="nwp-issue-cards" role="tablist" aria-label="Выпуски газеты">
-              {issues.map((iss, i) => (
-                <button
-                  key={iss.num}
-                  role="tab"
-                  aria-selected={i === current}
-                  className={`nwp-issue-card${i === current ? ' active' : ''}`}
-                  onClick={() => jumpTo(i)}
-                  title={iss.date}
-                >
-                  <span className="nwp-ic-num">№{iss.num}</span>
-                  <span className="nwp-ic-date">{iss.date}</span>
-                  {i === current && <span className="nwp-ic-active-bar" aria-hidden="true" />}
-                </button>
-              ))}
-            </div>
-
-            {/* Active issue meta plate */}
-            {issue && (
-              <div className="nwp-meta brass-plate" aria-live="polite">
-                <span className="rivet" style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)' }} />
-                <span className="nwp-meta-num">Выпуск&nbsp;№{issue.num}</span>
-                <span className="nwp-meta-dot" aria-hidden="true">◆</span>
-                <span className="nwp-meta-date">{issue.date}</span>
-                <span className="rivet" style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)' }} />
+      <section className="sec sec-press" aria-label="Выпуски газеты">
+        <div className="desk" aria-hidden="true" />
+        <div className="wrap press">
+          {!published ? (
+            <article className="sheet" aria-labelledby="soon-title" style={{ maxWidth: 740, margin: '0 auto' }}>
+              <header className="sheet-head">
+                <div className="sheet-line">
+                  <span>Сезон «Мёртвый снег»</span>
+                  <span>выпуск № 1 готовится</span>
+                </div>
+                <p className="sheet-mast">Гойдакрафт</p>
+                <p className="sheet-sub">Серверная газета</p>
+                <div className="sheet-rule" aria-hidden="true" />
+                <h2 id="soon-title" className="sheet-title">Новых выпусков пока нет — ждём первых свершений на сервере</h2>
+              </header>
+              <div style={{ padding: '20px 0 8px', lineHeight: 1.65 }}>
+                <p>Новый зимний сезон только начинается, и первая полоса ещё свободна. Стройте станции, запускайте дирижабли, собирайте экспедиции за рудой и творите историю долины — самые громкие события, постройки и интервью попадут в свежий выпуск.</p>
+                <p style={{ marginTop: 12 }}>Как только редакция соберёт материал и сверстает первый номер, он появится прямо здесь и в нашем Telegram-канале.</p>
               </div>
-            )}
+              <div className="sheet-actions" style={{ marginTop: 18 }}>
+                <Link href="/connect/" className="btn btn-ink"><span>Как подключиться</span><IconArrow className="ic" /></Link>
+                <a href={LINKS.channel} target="_blank" rel="noopener noreferrer" className="btn btn-paper"><IconTelegram className="ic" /><span>Следить в канале</span></a>
+              </div>
+            </article>
+          ) : null}
 
-            {/* Viewer: nav + PDF frame + nav */}
-            <div className="nwp-stage">
-              <button
-                className="nwp-nav"
-                onClick={() => go(-1)}
-                disabled={current === 0}
-                aria-label="Предыдущий выпуск"
-              >
-                <span className="cog cog-small cog-spin ccw" aria-hidden="true"
-                  style={{ width: 26, height: 26, display: 'block', margin: '0 auto 4px' }} />
-                <span className="nwp-arrow">‹</span>
-              </button>
+          {published && state === 'loading' ? <p className="press-state" role="status"><span className="spinner" aria-hidden="true" />Достаём выпуски из архива…</p> : null}
 
-              <div className="nwp-frame nwp-pdf-wrap">
-                <span className="rivet nwp-rv nwp-rv-tl" />
-                <span className="rivet nwp-rv nwp-rv-tr" />
-                <span className="rivet nwp-rv nwp-rv-bl" />
-                <span className="rivet nwp-rv nwp-rv-br" />
-                <span className="nwp-corner nwp-corner-tl" />
-                <span className="nwp-corner nwp-corner-tr" />
-                <span className="nwp-corner nwp-corner-bl" />
-                <span className="nwp-corner nwp-corner-br" />
+          {published && (state === 'error' || state === 'empty') ? (
+            <div className="press-state note" role="alert">
+              <div>
+                <p>{state === 'error' ? 'Архив не загрузился. Проверьте соединение и повторите.' : 'В архиве пока нет выпусков.'}</p>
+                <div className="btn-row" style={{ marginTop: 14 }}>
+                  <button type="button" className="btn btn-brass btn-sm" onClick={() => load(true)}><IconRefresh className="ic" /><span>Повторить</span></button>
+                  <a href={ISSUES_FOLDER} target="_blank" rel="noopener noreferrer" className="btn btn-frost btn-sm"><IconExternal className="ic" /><span>Папка с PDF</span></a>
+                </div>
+              </div>
+            </div>
+          ) : null}
 
-                {issue && (isIOS ? (
-                  <div className="nwp-ios-fallback">
-                    <span className="cog cog-large cog-spin ccw" aria-hidden="true"
-                      style={{ width: 56, height: 56, opacity: 0.18 }} />
-                    <p className="nwp-ios-text">Встроенный просмотрщик недоступен в Safari на iOS.</p>
-                    <p className="nwp-ios-sub">Откройте PDF — Safari покажет его в нативном просмотрщике с зумом и возможностью сохранить в Файлы.</p>
-                    <a
-                      href={issue.src}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="nwp-action-btn nwp-action-primary"
-                      style={{ marginTop: 8 }}
-                    >
-                      Открыть PDF ↗
-                    </a>
+          {published && state === 'ready' && issue ? (
+            <>
+              <article className="sheet" aria-labelledby="issue-title">
+                <header className="sheet-head">
+                  <div className="sheet-line">
+                    <span>Выпуск {issue.num}</span>
+                    <span>{date || 'дата не указана'}</span>
                   </div>
-                ) : (
-                  <iframe
-                    key={current}
-                    className="nwp-pdf-frame"
-                    src={issue.src}
-                    title={`Выпуск №${issue.num} · ${issue.date}`}
-                    aria-label={`Просмотр выпуска №${issue.num}`}
-                    loading="eager"
-                  />
-                ))}
-              </div>
+                  <p className="sheet-mast">Гойдакрафт</p>
+                  <p className="sheet-sub">Серверная газета</p>
+                  <div className="sheet-rule" aria-hidden="true" />
+                  <h2 id="issue-title" className="sheet-title">{issue.title || `Выпуск ${issue.num}`}</h2>
+                </header>
+                <div className="viewer">
+                  {isIOS ? (
+                    <div className="viewer-fallback">
+                      <p>Встроенный просмотр PDF на iPhone и iPad недоступен.</p>
+                      <p>Откройте выпуск отдельно: Safari покажет его со своим масштабом, его можно сохранить в «Файлы».</p>
+                      <a href={issue.src} target="_blank" rel="noopener noreferrer" className="btn btn-ink"><IconExternal className="ic" /><span>Открыть выпуск</span></a>
+                    </div>
+                  ) : (
+                    <iframe key={issue.num} className="viewer-frame" src={issue.src} title={`Выпуск ${issue.num}${date ? `, ${date}` : ''}`} />
+                  )}
+                </div>
+                <p className="viewer-note">Документ не отобразился? <a href={issue.src} target="_blank" rel="noopener noreferrer" className="link-ink">Откройте PDF по прямой ссылке</a>.</p>
+                <div className="sheet-actions">
+                  <a href={issue.src} target="_blank" rel="noopener noreferrer" className="btn btn-ink"><IconExternal className="ic" /><span>Открыть отдельно</span></a>
+                  <button type="button" className="btn btn-ink" onClick={download} aria-busy={dl === 'busy'}><IconDownload className="ic" /><span>{dl === 'busy' ? 'Скачиваем…' : 'Скачать PDF'}</span></button>
+                  <span className="sheet-nav">
+                    <button type="button" className="btn btn-paper btn-sm" disabled={currentIdx <= 0} onClick={() => select(issues[currentIdx - 1].num)}><IconArrow className="ic flip" /><span>Раньше</span></button>
+                    <button type="button" className="btn btn-paper btn-sm" disabled={currentIdx >= issues.length - 1} onClick={() => select(issues[currentIdx + 1].num)}><span>Позже</span><IconArrow className="ic" /></button>
+                  </span>
+                </div>
+                <p className="sheet-msg" role="status" aria-live="polite">{dl === 'failed' ? 'Скачать не получилось. Откройте выпуск отдельно и сохраните его из просмотрщика.' : ''}</p>
+              </article>
 
-              <button
-                className="nwp-nav"
-                onClick={() => go(1)}
-                disabled={current === issues.length - 1}
-                aria-label="Следующий выпуск"
-              >
-                <span className="nwp-arrow">›</span>
-                <span className="cog cog-small cog-spin" aria-hidden="true"
-                  style={{ width: 26, height: 26, display: 'block', margin: '4px auto 0' }} />
-              </button>
-            </div>
-
-            {/* Action buttons */}
-            {issue && (
-              <div className="nwp-actions">
-                <a
-                  href={issue.src}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="nwp-action-btn nwp-action-primary"
-                >
-                  <span className="gear-host gear-spin"
-                    data-teeth="8" data-r="9" data-color="#3a1c08" data-highlight="#7a4818" />
-                  Открыть PDF
+              <nav className="archive" aria-labelledby="archive-title">
+                <h2 id="archive-title" className="archive-title">Архив <span className="count">{issues.length}</span></h2>
+                <ol className="archive-list" reversed>
+                  {[...issues].reverse().map((it, k) => {
+                    const active = issue && it.num === issue.num
+                    return (
+                      <li key={it.num} style={{ '--r': `${(k % 3) - 1}deg` }}>
+                        <a
+                          href={`/newspaper/?issue=${it.num}`}
+                          className={`clip${active ? ' is-active' : ''}`}
+                          aria-current={active ? 'true' : undefined}
+                          onClick={(e) => {
+                            if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return
+                            e.preventDefault()
+                            select(it.num)
+                          }}
+                        >
+                          <span className="clip-num">{it.num}</span>
+                          <span className="clip-body">
+                            <span className="clip-date">{readableDate(it.date) || 'без даты'}</span>
+                            {it.title ? <span className="clip-title">{it.title}</span> : null}
+                          </span>
+                        </a>
+                      </li>
+                    )
+                  })}
+                </ol>
+                <p className="archive-hint">Стрелки ← и → листают номера.</p>
+                <a className="archive-channel" href={LINKS.channel} target="_blank" rel="noopener noreferrer">
+                  <IconTelegram className="ic" />
+                  <span>Новые выпуски выходят в канале</span>
+                  <IconArrow className="ic go" />
                 </a>
-                <button
-                  className="nwp-action-btn"
-                  onClick={() => handleDownload(issue)}
-                  disabled={downloading}
-                >
-                  {downloading ? '↓ Загрузка…' : '↓ Скачать выпуск'}
-                </button>
-              </div>
-            )}
-
-            {/* Progress dots */}
-            <div className="nwp-progress" aria-hidden="true">
-              {issues.map((_, i) => (
-                <span
-                  key={i}
-                  className={`nwp-pip${i === current ? ' active' : ''}`}
-                  onClick={() => jumpTo(i)}
-                />
-              ))}
-            </div>
-
-            <p className="nwp-keys-hint" aria-hidden="true">
-              ← → для листания · встроенный просмотрщик поддерживает зум, поиск и печать
-            </p>
-          </div>
-        </section>
-      )}
+              </nav>
+            </>
+          ) : null}
+        </div>
+      </section>
     </>
   )
 }

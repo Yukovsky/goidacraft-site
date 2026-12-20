@@ -1,210 +1,333 @@
-import React, { useEffect } from 'react'
-import Head from 'next/head'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
+import Seo from '../components/Seo'
+import HeroScene from '../components/HeroScene'
+import Trailer from '../components/Trailer'
+import SlopeScanner from '../components/SlopeScanner'
+import NightLake from '../components/NightLake'
+import StationRail from '../components/StationRail'
+import SectionHead from '../components/SectionHead'
+import SnowCrest from '../components/SnowCrest'
+import IpPlate from '../components/IpPlate'
+import Gear from '../components/Gear'
+import { SOCIALS } from '../components/SiteFooter'
+import { IconArrow, IconBoosty, IconNews } from '../components/Icons'
+import { ADDRESSES, LINKS, RELEASE, SITE_URL } from '../lib/site'
+import { loadIssues, readableDate } from '../lib/newspaper'
 
-export default function HomePage() {
+const STOPS = [
+  { id: 'valley', label: 'Долина' },
+  { id: 'trailer', label: 'Трейлер' },
+  { id: 'stations', label: 'Станции' },
+  { id: 'season', label: 'Контент сезона' },
+  { id: 'slope', label: 'Склон' },
+  { id: 'lake', label: 'Озеро' },
+  { id: 'people', label: 'Жители' },
+  { id: 'join', label: 'Подключение' },
+]
+
+const FEATURES = [
+  {
+    id: 'mech', cls: 'f-mech', title: 'Шестерни и цеха',
+    text: 'Create крутит валы, прессы и конвейеры. Электросеть, цифровой склад и автоматическая кухня растут из одного вала.',
+    items: ['precision_mechanism', 'brass_hand', 'copper_coil'], href: '/mods/?group=mech',
+  },
+  {
+    id: 'sky', cls: 'f-sky', title: 'Дирижабли над долиной',
+    text: 'Create Aeronautics собирает из блоков корабли, которые летят одним целым. Своя палуба, свой маршрут.',
+    items: ['goggles', 'sturdy_sheet'], href: '/mods/?group=sky', art: '/assets/img/hero-bg.webp',
+  },
+  {
+    id: 'rail', cls: 'f-rail', title: 'Поезда между станциями',
+    text: 'Пути, стрелки, семафоры и вокзалы Steam ’n’ Rails связывают станции долины.',
+    items: [], href: '/mods/?group=sky', art: '/assets/img/train.png',
+  },
+  {
+    id: 'magic', cls: 'f-magic', title: 'Магия узоров',
+    text: 'Hex Casting чертит заклинания на сетке, Iron’s Spells даёт школы и посохи. Чары дружат с механизмами.',
+    items: ['staff-oak', 'ice_spell_book', 'amethyst_dust'], href: '/mods/?group=magic',
+  },
+  {
+    id: 'night', cls: 'f-night', title: 'Ночные гости',
+    text: 'Vampirism превращает ночь в отдельную историю: вампиры, охотники и кровь в бутылках.',
+    items: ['vampire_fang', 'vampire_blood_bottle', 'blood_bottle_9'], href: '#lake',
+  },
+  {
+    id: 'life', cls: 'f-life', title: 'Тёплый быт',
+    text: 'Какао у печки, пекарня и винодельня, плёночные фотоаппараты, пластинки со своей музыкой и голосовой чат.',
+    items: ['hot_cocoa', 'apple_pie_slice', 'camera-camera_gui'], href: '/mods/?group=life',
+  },
+]
+
+const ORE_FACTS = [
+  { title: 'Руды в недрах мало', text: 'Обычные жилы попадаются редко и мелкие: шахта наугад сезон не прокормит.', icon: 'items/amethyst_dust.png' },
+  { title: 'Крупные залежи спрятаны', text: 'Большие месторождения лежат под породой. Подсказку дают образцы руды на поверхности склонов.', icon: 'items/copper_coil.png' },
+  { title: 'Геосканер показывает место', text: 'Прибор из серверного мода GoidaOres находит залежь до того, как начнёшь копать. Дальше экспедиция.', icon: 'scan/idle.png' },
+]
+
+function LatestIssue() {
+  const [issue, setIssue] = useState(null)
+  const [state, setState] = useState(RELEASE.newspaperPublished ? 'loading' : 'soon')
   useEffect(() => {
-    const btn = document.getElementById('hero-copy')
-    if (!btn) return
-    const handleClick = () => {
-      navigator.clipboard.writeText(btn.dataset.ip).catch(() => {})
-      const old = btn.textContent
-      btn.textContent = 'IP скопирован'
-      setTimeout(() => { btn.textContent = old }, 1800)
-    }
-    btn.addEventListener('click', handleClick)
-    return () => btn.removeEventListener('click', handleClick)
+    if (!RELEASE.newspaperPublished) return
+    let alive = true
+    loadIssues()
+      .then((list) => { if (alive) { setIssue(list[list.length - 1] || null); setState(list.length ? 'ready' : 'empty') } })
+      .catch(() => { if (alive) setState('error') })
+    return () => { alive = false }
   }, [])
+  return (
+    <article className="paper-card" data-reveal="left">
+      <div className="paper-sheet">
+        <p className="paper-mast">Гойдакрафт</p>
+        <p className="paper-sub">Серверная газета</p>
+        <div className="paper-rule" aria-hidden="true" />
+        {state === 'soon' ? (
+          <>
+            <p className="paper-num">Новый сезон</p>
+            <p className="paper-title">Выпусков пока нет — ждём первых свершений в долине</p>
+          </>
+        ) : state === 'ready' && issue ? (
+          <>
+            <p className="paper-num">Выпуск {issue.num}</p>
+            {issue.date ? <p className="paper-date">{readableDate(issue.date)}</p> : null}
+            {issue.title ? <p className="paper-title">{issue.title}</p> : null}
+          </>
+        ) : (
+          <p className="paper-num">{state === 'loading' ? 'Свежий выпуск…' : 'Архив выпусков'}</p>
+        )}
+        <div className="paper-cols" aria-hidden="true"><i /><i /><i /><i /><i /><i /></div>
+        <Link href={issue ? `/newspaper/?issue=${issue.num}` : '/newspaper/'} className="btn btn-ink">
+          <IconNews className="ic" />
+          <span>{state === 'soon' ? 'О газете' : issue ? 'Читать выпуск' : 'Открыть газету'}</span>
+        </Link>
+      </div>
+    </article>
+  )
+}
 
+export default function Home() {
   return (
     <>
-      <Head>
-        <title>Гойдакрафт — Minecraft сервер с Create: Aeronautics</title>
-        <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <meta name="description" content="Приватный Minecraft сервер с Create: Aeronautics, Railways и Farmer's Delight. Дирижабли, поезда, заводы. Версия 1.21.1 NeoForge 21.1.248. Закрытое бета-тестирование, доступ по донату. IP: ru.goidacraft.online (СНГ), eu.goidacraft.online (ЕС)." />
-        <meta name="keywords" content="гойдакрафт, goidacraft, майнкрафт сервер, minecraft server, create aeronautics сервер, аэронафтика сервер, aeronautics server, minecraft aeronautics server, aeronautics multiplayer, сервер с create, сервер криэйт, create mod server, neoforge server, minecraft 1.21.1 server, goidacraft online" />
-        <link rel="canonical" href="https://goidacraft.online/" />
-        <link rel="preload" as="image" href="/assets/img/goidalogo.png" />
-        <link rel="preload" as="image" href="/assets/img/title.png" />
-        {/* Open Graph */}
-        <meta property="og:type" content="website" />
-        <meta property="og:url" content="https://goidacraft.online/" />
-        <meta property="og:title" content="Гойдакрафт — Minecraft сервер с Create: Aeronautics" />
-        <meta property="og:description" content="Приватный Minecraft role-play сервер с модами Create, Create: Aeronautics, Railways и Farmer's Delight. Дирижабли, поезда, заводы на версии 1.21.1 NeoForge." />
-        <meta property="og:image" content="https://goidacraft.online/assets/img/goidalogo.png" />
-        {/* Twitter */}
-        <meta name="twitter:title" content="Гойдакрафт — Minecraft сервер с Create: Aeronautics" />
-        <meta name="twitter:description" content="Приватный Minecraft role-play сервер с модами Create, Create: Aeronautics, Railways и Farmer's Delight. Дирижабли, поезда, заводы." />
-        <meta name="twitter:image" content="https://goidacraft.online/assets/img/goidalogo.png" />
-        {/* JSON-LD структурированные данные */}
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({
-          "@context": "https://schema.org",
-          "@type": "WebSite",
-          "name": "Гойдакрафт",
-          "alternateName": ["GoidaCraft", "Goidacraft", "goidacraft.online"],
-          "url": "https://goidacraft.online",
-          "description": "Приватный Minecraft role-play сервер с модами Create, Create: Aeronautics, Railways и Farmer's Delight на версии 1.21.1 NeoForge.",
-          "inLanguage": "ru",
-          "potentialAction": {
-            "@type": "SearchAction",
-            "target": "https://goidacraft.online/mods?q={search_term_string}",
-            "query-input": "required name=search_term_string"
-          }
-        }) }} />
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({
-          "@context": "https://schema.org",
-          "@type": "Organization",
-          "name": "Гойдакрафт",
-          "alternateName": ["GoidaCraft", "goidacraft.online"],
-          "url": "https://goidacraft.online",
-          "logo": "https://goidacraft.online/assets/img/goidalogo.png",
-          "description": "Приватный Minecraft role-play сервер с модами Create, Create: Aeronautics и Farmer's Delight.",
-          "sameAs": ["https://t.me/goidacraft"],
-          "contactPoint": {
-            "@type": "ContactPoint",
-            "contactType": "customer support",
-            "url": "https://t.me/goidacraft"
-          }
-        }) }} />
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({
-          "@context": "https://schema.org",
-          "@type": "VideoGame",
-          "name": "Гойдакрафт — Minecraft сервер",
-          "url": "https://goidacraft.online",
-          "description": "Приватный Minecraft role-play сервер с модами Create, Create: Aeronautics, Railways, Farmer's Delight. Версия Minecraft 1.21.1, загрузчик NeoForge 21.1.248. Закрытое бета-тестирование, доступ по донату. Дирижабли, поезда, заводы.",
-          "gamePlatform": ["PC", "Windows", "macOS", "Linux"],
-          "applicationCategory": "Game",
-          "operatingSystem": "Windows, macOS, Linux",
-          "offers": { "@type": "Offer", "price": "167", "priceCurrency": "RUB", "url": "https://boosty.to/goidacraft", "availability": "https://schema.org/LimitedAvailability" },
-          "publisher": { "@type": "Organization", "name": "Гойдакрафт", "url": "https://goidacraft.online" },
-          "inLanguage": "ru",
-          "keywords": "minecraft, create aeronautics, goidacraft, майнкрафт сервер, create mod, аэронафтика",
-          "sameAs": ["https://t.me/goidacraft"]
-        }) }} />
-      </Head>
+      <Seo
+        title="Гойдакрафт, Minecraft-сервер на Create: Aeronautics"
+        description="Частный Minecraft-сервер Гойдакрафт: Create, дирижабли Create Aeronautics, поезда, магия и вампиры в заснеженной долине. Адреса ru.goidacraft.online и eu.goidacraft.online, Minecraft 1.21.1."
+        path="/"
+        jsonLd={{
+          '@context': 'https://schema.org',
+          '@type': 'WebSite',
+          name: 'Гойдакрафт',
+          url: `${SITE_URL}/`,
+          inLanguage: 'ru',
+          description: 'Частный Minecraft-сервер на Create: Aeronautics.',
+        }}
+      />
+      <StationRail stops={STOPS} />
+      <HeroScene id="valley" />
 
-      <section className="hero">
-        <div className="hero-content">
-          <div className="hero-text">
-            <h1 className="sr-only">Гойдакрафт Майнкрафт сервер Create Aeronautics Криэйт Аэронафтика Minecraft mine Goidacraft </h1>
-            <img
-              className="hero-title-mark"
-              src="/assets/img/title.png"
-              alt="Гойдакрафт — Minecraft сервер"
-              loading="eager"
-              fetchpriority="high"
-              decoding="async"
-              aria-hidden="true"
-            />
-            <div className="hero-actions">
-              <Link href="/connect" className="hero-btn">Как подключиться</Link>
-              <button className="hero-btn alt" id="hero-copy" data-ip="ru.goidacraft.online">
-                IP: ru.goidacraft.online
-              </button>
-            </div>
-          </div>
-          <div className="hero-spacer" aria-hidden="true" />
+      {/* Трейлер */}
+      <section className="sec sec-trailer" id="trailer" aria-labelledby="trailer-title">
+        <div className="bp-grid" aria-hidden="true" />
+        <div className="stars" aria-hidden="true" />
+        <div className="wrap">
+          <SectionHead
+            id="trailer-title"
+            center
+            title={<>Посмотри, как <em>гудит</em> долина</>}
+            lead="Поезда, корабли, стройки и люди сервера. Пара минут, и понятно, куда ты попадёшь."
+          />
+          <Trailer />
         </div>
       </section>
 
-      <section className="trailer-section">
-        <div className="trailer-shell">
-          <p className="trailer-title">▸ Трейлер сервера ◂</p>
-          <div className="trailer-frame">
-            <iframe
-              src="https://www.youtube.com/embed/QRf8RbgK350"
-              title="Трейлер сервера — Гойдакрафт"
-              referrerPolicy="strict-origin-when-cross-origin"
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-              allowFullScreen
-              loading="lazy"
+      {/* Станции */}
+      <section className="sec sec-stations" id="stations" aria-labelledby="stations-title">
+        <div className="aurora" aria-hidden="true" />
+        <div className="wrap">
+          <div className="stations-top">
+            <SectionHead
+              id="stations-title"
+              title={<>Жить у станции <em>или уйти в снег</em></>}
+              lead="Пять станций связаны железной дорогой. За их огнями начинается свободная зона."
             />
+            <svg className="route" viewBox="0 0 600 120" aria-hidden="true" data-reveal>
+              <polyline className="route-bed" points="20,92 140,52 270,74 400,30 580,60" />
+              <polyline className="route-line" points="20,92 140,52 270,74 400,30 580,60" />
+              {[[20, 92], [140, 52], [270, 74], [400, 30], [580, 60]].map(([x, y], i) => (
+                <g key={i} className="route-stop" style={{ '--i': i }}>
+                  <circle cx={x} cy={y} r="14" className="route-glow" />
+                  <rect x={x - 6} y={y - 6} width="12" height="12" className="route-node" transform={`rotate(45 ${x} ${y})`} />
+                </g>
+              ))}
+            </svg>
+          </div>
+
+          <div className="zones">
+            <article className="zone zone-warm" data-reveal="left">
+              <div className="zone-art" style={{ backgroundImage: 'url(/assets/goida/station.webp)' }} aria-hidden="true" />
+              <div className="zone-body">
+                <p className="zone-tag">У станции</p>
+                <h3 className="h-card">Тепло, свет и соседи</h3>
+                <p>Мастерские и кухни, торговля у перрона, общие стройки и газета, которую пишут сами жители. Здесь спокойно: споры решают словами.</p>
+              </div>
+            </article>
+            <article className="zone zone-cold" data-reveal="right">
+              <div className="zone-art zone-sky" aria-hidden="true">
+                <img className="zone-ship" src="/assets/goida/ship-courier-dusk.webp" alt="" width="1100" height="691" loading="lazy" decoding="async" />
+              </div>
+              <div className="zone-body">
+                <p className="zone-tag">Свободная зона</p>
+                <h3 className="h-card">Экспедиции и свои правила</h3>
+                <p>Руды в недрах мало, крупные залежи приходится искать. Туда уходят на кораблях и поездах, за жилами и приключениями. Где проходит граница, расскажем вместе с правилами сезона.</p>
+              </div>
+            </article>
+          </div>
+
+        </div>
+      </section>
+
+      {/* Контент сезона */}
+      <section className="sec sec-season" id="season" aria-labelledby="season-title">
+        <div className="track" aria-hidden="true" />
+        <div className="wrap">
+          <div className="season-head">
+            <SectionHead
+              id="season-title"
+              title={<>Контент <em>сезона</em></>}
+              lead="Что ждёт в сборке этой зимой: от первой шестерни до гостя у озера."
+            />
+            <Link href="/mods/" className="hero-link season-all"><span>Все моды сборки</span><IconArrow className="ic" /></Link>
+          </div>
+          <div className="features">
+            {FEATURES.map((f, i) => {
+              const inner = (
+                <>
+                  {f.art ? <span className="feat-art" style={{ backgroundImage: `url(${f.art})` }} aria-hidden="true" /> : null}
+                  <span className="feat-body">
+                    {f.items.length ? (
+                      <span className="feat-items" aria-hidden="true">
+                        {f.items.map((it) => (
+                          <span key={it} className="item-slot"><img src={`/assets/winter/items/${it}.png`} alt="" width="48" height="48" loading="lazy" /></span>
+                        ))}
+                      </span>
+                    ) : null}
+                    <span className="feat-title">{f.title}</span>
+                    <span className="feat-text">{f.text}</span>
+                    <span className="feat-go"><span>{f.href.startsWith('#') ? 'Спуститься к озеру' : 'Моды раздела'}</span><IconArrow className="ic" /></span>
+                  </span>
+                </>
+              )
+              return f.href.startsWith('#') ? (
+                <a key={f.id} href={f.href} className={`feat ${f.cls}`} data-reveal style={{ '--d': i % 3 }}>{inner}</a>
+              ) : (
+                <Link key={f.id} href={f.href} className={`feat ${f.cls}`} data-reveal style={{ '--d': i % 3 }}>{inner}</Link>
+              )
+            })}
           </div>
         </div>
       </section>
 
-      <section className="about">
-        <span className="cog cog-small cog-spin ccw deco-cog" style={{ right: '-30px', top: '40px', width: '160px', height: '160px', opacity: 0.2 }} />
-        <div className="about-grid">
-          <div>
-            <div className="about-eyebrow">О проекте</div>
-            <h2>
-              <span className="line">Не про <em>анархию</em>.</span>
-              <span className="line nowrap">Про <em>взаимоуважение</em>.</span>
-            </h2>
-          </div>
-          <div className="about-body">
-            <p className="about-lead">Гойдакрафт — частный role-play сервер для тех, кто играет тихо, не спеша, и любит когда механизмы шипят, а в небе летают дирижабли.</p>
-          </div>
-          <div className="about-full">
-            <p>Цель проекта — обеспечить игрокам возможность <strong>приятного времяпрепровождения</strong> через создание доброжелательного комьюнити и предоставление свободы действий, не противоречащих базовым правилам сервера и элементарным нормам морали.</p>
-            <p><strong>Гойдакрафт</strong> — это <strong>Minecraft сервер</strong> на версии <strong>1.21.1 NeoForge</strong> с акцентом на механизмы, воздухоплавание и совместное творчество. Сейчас идёт <strong>закрытое бета-тестирование</strong>, доступ открывается донатом на <a href="https://boosty.to/goidacraft" target="_blank" rel="noopener noreferrer">Boosty</a>. Два адреса для входа: <strong>ru.goidacraft.online</strong> (СНГ) и <strong>eu.goidacraft.online</strong> (ЕС).</p>
-          </div>
-
-          <div className="about-mods">
-            <div className="about-eyebrow">Чем живёт сервер</div>
-            <ul className="about-mods-list">
-              <li>
-                <strong>Create &amp; Create: Aeronautics</strong> — фундамент сборки. Шестерни, конвейеры, паровые механизмы и — главное — <em>летающие дирижабли</em>. Именно <strong>Aeronautics</strong> делает этот сервер уникальным среди <em>minecraft aeronautics server</em> проектов.
-              </li>
-              <li>
-                <strong>Railways</strong> — развитая железнодорожная сеть: пути, локомотивы, сигналы и станции на базе механики <em>Create</em>.
-              </li>
-              <li>
-                <strong>Farmer&apos;s Delight</strong> — полноценный кулинарный цикл: поля, кухня, блюда. Дополнен Fruits Delight, Barbeque&apos;s Delight и другими модулями.
-              </li>
-              <li>
-                <strong>Let&apos;s Do</strong> — жизненный контент: пекарня, пивоварня, виноделие, мебель, гончарное дело и многое другое.
-              </li>
-              <li>
-                <strong>Enderscape + Rechiseled + Naturalist</strong> — живой мир с переработанным Эндом, огромным строительным потенциалом и живностью в биомах.
-              </li>
+      {/* Склон */}
+      <section className="sec sec-slope" id="slope" aria-labelledby="slope-title">
+        <div className="drift drift-top" style={{ '--drift-color': '#0c1238' }} aria-hidden="true" />
+        <div className="wrap">
+          <div className="slope-head">
+            <SectionHead
+              id="slope-title"
+              title={<>Под снегом <em>есть медь</em></>}
+              lead="Руду здесь не находят случайно: её ищут, а потом едут добывать."
+            />
+            <ul className="ore-facts" data-reveal>
+              {ORE_FACTS.map((f) => (
+                <li key={f.title}>
+                  <img className="pix" src={`/assets/winter/${f.icon}`} alt="" width="32" height="32" loading="lazy" />
+                  <div>
+                    <h3>{f.title}</h3>
+                    <p>{f.text}</p>
+                  </div>
+                </li>
+              ))}
             </ul>
-            <p>Полный список — на <Link href="/mods">странице модов</Link>. Там же скачать сборку.</p>
           </div>
+          <SlopeScanner />
         </div>
+      </section>
 
-        <div className="principles">
-          <div className="principle">
-            <h3>Взаимоуважение</h3>
-            <p>Игроки относятся друг к другу как соседи в небольшом городке. Конфликты решаются через диалог, не через TNT.</p>
-          </div>
-          <div className="principle">
-            <h3>Взаимопомощь</h3>
-            <p>Вместе строить интереснее, чем в одиночку. Делимся ресурсами, рецептами, проектами и редкими находками.</p>
-          </div>
-          <div className="principle">
-            <h3>Коммуникация</h3>
-            <p>Голосовой чат, Telegram, Discord. Обсуждаем идеи, договариваемся о территориях, организуем совместные стройки.</p>
+      {/* Озеро */}
+      <section className="sec sec-lake" id="lake" aria-labelledby="lake-title">
+        <div className="eclipse-glow" aria-hidden="true" />
+        <div className="stars" aria-hidden="true" />
+        <div className="wrap-wide">
+          <SectionHead
+            id="lake-title"
+            center
+            title={<>Ночью у озера <em className="blood">кто-то есть</em></>}
+            lead="Когда луна закрывает солнце, на лёд опускается гость с крыльями. Подойдите ближе, если не боитесь."
+          />
+          <NightLake />
+          <div className="lake-links" data-reveal>
+            <Link href="/mods/?group=vampire" className="btn btn-blood">
+              <img className="pix btn-pix" src="/assets/winter/items/vampire_fang.png" alt="" width="24" height="24" />
+              <span>Ночные гости в сборке</span>
+            </Link>
           </div>
         </div>
       </section>
 
-      <section className="quick-links">
-        <div className="quick-links-inner">
-          <Link className="ql-card" href="/mods">
-            <div className="ql-icon"><span className="cog cog-large cog-spin" style={{ width: '44px', height: '44px' }} /></div>
-            <h3>Список модов</h3>
-            <p>Create · Let&apos;s Do · Farmer&apos;s Delight</p>
-          </Link>
-          <Link className="ql-card" href="/connect">
-            <div className="ql-icon"><span className="cog cog-small cog-spin" style={{ width: '44px', height: '44px' }} /></div>
-            <h3>Подключение</h3>
-            <p>IP, версия, инструкция, сборка модов</p>
-          </Link>
-          <Link className="ql-card" href="/donors">
-            <div className="ql-icon"><span className="cog cog-large cog-spin ccw" style={{ width: '44px', height: '44px' }} /></div>
-            <h3>Доска почёта</h3>
-            <p>Те, кто поддержал проект финансово</p>
-          </Link>
-          <Link className="ql-card" href="/newspaper">
-            <div className="ql-icon" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '2px' }}>
-              <span className="cog cog-small cog-spin ccw" style={{ width: '28px', height: '28px' }} />
-              <span className="cog cog-small cog-spin" style={{ width: '28px', height: '28px', marginLeft: '-5px' }} />
+      {/* Жители */}
+      <section className="sec sec-people" id="people" aria-labelledby="people-title">
+        <div className="bp-grid" aria-hidden="true" />
+        <div className="wrap people-grid">
+          <LatestIssue />
+          <div className="people-copy">
+            <SectionHead
+              id="people-title"
+              title={<>Соседи, <em>с которыми не страшно</em> зимовать</>}
+            >
+              <p className="body-text">Здесь строят вместе, торгуют у перронов и спорят о маршрутах поездов прямо в голосовом чате. Мастерские открыты, соседи помогут с первой шестерней.</p>
+              <p className="body-text">О громких событиях пишет своя газета: репортажи, интервью и снимки с внутриигровых фотоаппаратов. Новые выпуски выходят в канале.</p>
+            </SectionHead>
+            <div className="people-socials socials" data-reveal>
+              {SOCIALS.map(({ href, label, Icon }) => (
+                <a key={label} className="social" href={href} target="_blank" rel="noopener noreferrer">
+                  <Icon className="ic" />
+                  <span>{label}</span>
+                </a>
+              ))}
             </div>
-            <h3>Газета</h3>
-            <p>Хроники и события на борту</p>
-          </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* Подключение */}
+      <section className="sec sec-join" id="join" aria-labelledby="join-title">
+        <div className="join-art" aria-hidden="true" />
+        <Gear size={220} kind="large" k={0.7} dur={46} dim style={{ left: '-80px', top: '40px' }} />
+        <Gear size={110} kind="small" k={-1.4} dur={22} reverse dim style={{ left: '118px', top: '150px' }} />
+        <div className="wrap join-grid">
+          <div className="join-copy">
+            <SectionHead
+              id="join-title"
+              title={<>Окна станции <em>уже горят</em></>}
+              lead="Доступ оформляется на Boosty. Дальше лаунчер или сборка, адрес и «Играть»."
+            />
+            <div className="btn-row" data-reveal>
+              <Link href="/connect/" className="btn btn-brass btn-lg btn-title btn-crest">
+                <SnowCrest seed="join-connect" />
+                <span>Как подключиться</span>
+              </Link>
+              <a href={LINKS.boosty} target="_blank" rel="noopener noreferrer" className="btn btn-frost btn-lg">
+                <IconBoosty className="ic" />
+                <span>Доступ на Boosty</span>
+              </a>
+            </div>
+          </div>
+          <div className="join-plates" data-reveal="right">
+            {ADDRESSES.map((a) => (
+              <IpPlate key={a.host} host={a.host} label={a.label} note={a.note} />
+            ))}
+            <p className="srv-hint">Нажмите на строку, и адрес скопируется.</p>
+          </div>
         </div>
       </section>
     </>

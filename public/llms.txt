@@ -1,34 +1,36 @@
 # Гойдакрафт (GoidaCraft)
 
-> Приватный Minecraft role-play сервер с модами Create, Create: Aeronautics, Railways и Farmer's Delight. Версия игры: Minecraft 1.21.1 NeoForge 21.1.248.
+> Частный Minecraft-сервер: пять связанных станций среди вечной зимы, Create и Create: Aeronautics, магия и экспедиции за рудой. Minecraft 1.21.1, NeoForge.
 
 ## О проекте
 
-Гойдакрафт — частный role-play сервер для тех, кто любит строить механизмы, запускать дирижабли и исследовать мир вместе. Сервер работает на Minecraft 1.21.1 с загрузчиком NeoForge 21.1.248.
+У станций спокойная жизнь: стройка, хозяйство, соседи, кухня и серверная газета. За станциями начинается свободная зона: экспедиции к залежам, техника и конфликты. Обычной руды в недрах мало, крупные залежи ищут с геосканером.
 
-Ключевые особенности:
-- Мод Create: Aeronautics — строительство летающих дирижаблей и воздушных судов
-- Мод Create — механизмы, конвейеры, шестерни, автоматизация
-- Railways — разветвлённые железные дороги и локомотивы
-- Farmer's Delight — расширенная кулинария и фермерство
-- Let's Do — жизненный контент (пекарня, пивоварня, мебель, рыбалка)
+Основа сборки:
+- Create и Create: Aeronautics: механизмы, автоматизация, дирижабли и самолёты из блоков
+- Hex Casting и Iron's Spells 'n Spellbooks: магия
+- Vampirism: вампиры и охотники
+- GoidaOres: собственный мод сервера: залежи руд и геосканеры
+
+Состав сборки зимнего сезона ещё может измениться до релиза. Дата открытия сезона объявляется в Telegram-канале.
 
 ## Подключение
 
-- IP-адрес: goidacraft.online
-- Версия: Minecraft 1.21.1
-- Загрузчик: NeoForge 21.1.248
-- Доступно с лицензией и без
+- Доступ оформляется на Boosty: https://boosty.to/goidacraft
+- Адрес для России и СНГ: ru.goidacraft.online
+- Адрес для ЕС: eu.goidacraft.online
+- Версия игры: Minecraft 1.21.1, загрузчик NeoForge (в предфинальной сборке от 10 декабря 2026: 21.1.267)
 
 ## Страницы сайта
 
-- [Главная](https://goidacraft.online/) — общая информация о сервере
-- [Моды](https://goidacraft.online/mods) — полный список модов и скачивание сборки
-- [Подключение](https://goidacraft.online/connect) — инструкция по подключению, IP, сообщество
-- [Доска почёта](https://goidacraft.online/donors) — игроки, поддержавшие проект
-- [Газета](https://goidacraft.online/newspaper) — архив серверной газеты, хроники событий и объявлений
+- [Главная](https://goidacraft.online/): что за сервер и как начать
+- [Моды](https://goidacraft.online/mods/): состав сборки по группам, поиск
+- [Подключение](https://goidacraft.online/connect/): путь нового игрока, адреса, установка, правила доступа
+- [Доска почёта](https://goidacraft.online/donors/): игроки, поддержавшие проект
+- [Газета](https://goidacraft.online/newspaper/): свежий выпуск и архив номеров в PDF
 
 ## Сообщество
 
 - Telegram-канал: https://t.me/goidacraft
 - Discord: https://discord.gg/prJwFwy5ns
+- YouTube: https://www.youtube.com/@goidacraft.online

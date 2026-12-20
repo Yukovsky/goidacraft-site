@@ -1,0 +1,229 @@
+/* Гойдакрафт v2 · «Ночная станция»: токены, шрифты, база, фактуры.
+   Один набор ролей цвета на сайт и лаунчер: ночь (индиго), латунь (свет окон), иней (холод), кровь (ночная сцена). */
+
+@font-face { font-family: 'GoidaTitle'; src: url('/fonts/goida-title.woff2') format('woff2'), url('/fonts/goida-title.ttf') format('truetype'); font-display: swap; }
+@font-face { font-family: 'Montserrat'; src: url('/fonts/Montserrat-var.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
+
+:root {
+  /* ночь */
+  --ink-0: #04061a;
+  --ink-1: #0a0f2e;
+  --ink-2: #111a47;
+  --ink-3: #1a2663;
+  --ink-4: #2a3c8f;
+  --line: rgba(160, 190, 255, 0.14);
+  --line-2: rgba(160, 190, 255, 0.26);
+  --text: #eef1ff;
+  --text-2: #c5cbee;
+  --text-3: #959ecb;
+  /* латунь и тёплый свет */
+  --brass: #e3a94d;
+  --brass-hi: #ffd88f;
+  --brass-pale: #fff0cc;
+  --brass-lo: #a86b25;
+  --brass-deep: #4a2a0c;
+  --copper: #d6743c;
+  --ember: #ff9a4a;
+  /* холод */
+  --ice: #a8e6ff;
+  --ice-2: #5fc4f0;
+  --frost: #f2f8ff;
+  --aurora: #6ff0c8;
+  /* ночная сцена */
+  --blood: #ff5468;
+  --blood-deep: #7a1226;
+  --eclipse: #9b7cf0;
+  /* бумага газеты */
+  --paper: #f3e7cb;
+  --paper-2: #e8d6ad;
+  --paper-ink: #2b1d10;
+
+  --f-title: 'GoidaTitle', 'Montserrat', system-ui, sans-serif;
+  --f-body: 'Montserrat', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  /* моноширинный только для консоли-пасхалки, системный, без загрузки шрифта */
+  --f-mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+
+  --wrap: 1200px;
+  --gutter: clamp(18px, 4.5vw, 56px);
+  --r-sm: 6px;
+  --r: 10px;
+  --r-lg: 18px;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-io: cubic-bezier(0.65, 0, 0.35, 1);
+  --spring: cubic-bezier(0.34, 1.36, 0.5, 1);
+  --header-h: 68px;
+
+  --cur-default: url('/assets/goida/cursor/default.png') 2 2, auto;
+  --cur-pointer: url('/assets/goida/cursor/pointing_hand.png') 10 2, pointer;
+  --cur-text: url('/assets/goida/cursor/ibeam.png') 16 16, text;
+  --cur-lantern: url('/assets/goida/cursor/lantern.png') 16 18, crosshair;
+  --cur-cross: url('/assets/goida/cursor/crosshair.png') 16 16, crosshair;
+  color-scheme: dark;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; scroll-padding-top: calc(var(--header-h) + 16px); background: var(--ink-0); }
+html[data-motion='reduce'] { scroll-behavior: auto; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: var(--f-body);
+  font-size: 17px;
+  line-height: 1.62;
+  color: var(--text);
+  background: var(--ink-1);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow-x: hidden;
+  cursor: var(--cur-default);
+}
+/* зерно поверх всего сайта: живая фактура вместо плоской заливки */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  pointer-events: none;
+  background: url('/assets/goida/grain.png');
+  opacity: 0.5;
+  mix-blend-mode: overlay;
+}
+a, button, [role='button'], label, select, summary { cursor: var(--cur-pointer); }
+input[type='text'], input[type='search'], textarea { cursor: var(--cur-text); }
+button:disabled, [aria-disabled='true'] { cursor: url('/assets/goida/cursor/not_allowed.png') 16 16, not-allowed; }
+
+img, svg, video, canvas { display: block; max-width: 100%; }
+img { height: auto; }
+a { color: inherit; }
+button, input, select, textarea { font: inherit; color: inherit; }
+h1, h2, h3, h4, p, ul, ol, dl, figure { margin: 0; }
+ul, ol { padding: 0; }
+::selection { background: var(--brass); color: var(--ink-0); }
+
+:focus-visible { outline: 3px solid var(--ice); outline-offset: 3px; border-radius: 4px; }
+.skip-link {
+  position: fixed; left: 16px; top: -80px; z-index: 200;
+  padding: 12px 18px; border-radius: var(--r-sm);
+  background: var(--brass-hi); color: var(--ink-0); font-weight: 700; text-decoration: none;
+  transition: top 0.2s var(--ease);
+}
+.skip-link:focus { top: 12px; }
+.sr-only { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+.wrap { width: min(var(--wrap), 100% - 2 * var(--gutter)); margin-inline: auto; position: relative; }
+.wrap-wide { width: min(1440px, 100% - 2 * var(--gutter)); margin-inline: auto; position: relative; }
+
+/* ── типографика ─────────────────────────────────────────── */
+.eyebrow { font-size: 15px; font-weight: 700; color: var(--brass-hi); }
+
+.h-display, .h-section, .h-page, .h-card {
+  font-family: var(--f-title);
+  font-weight: 400;
+  line-height: 1.18;
+  letter-spacing: 0.015em;
+  text-wrap: balance;
+}
+.h-page {
+  font-size: clamp(30px, 8.6vw, 92px);
+  color: var(--frost);
+  text-shadow: 0 4px 0 var(--ink-3), 0 8px 0 rgba(4, 6, 26, 0.6), 0 0 60px rgba(168, 230, 255, 0.18);
+}
+.h-section {
+  font-size: clamp(30px, 3.8vw, 48px);
+  color: var(--frost);
+  text-shadow: 0 3px 0 var(--ink-3), 0 6px 18px rgba(4, 6, 26, 0.7);
+}
+.h-section em, .h-page em { font-style: normal; color: var(--brass-hi); text-shadow: 0 3px 0 var(--brass-deep), 0 0 34px rgba(255, 190, 90, 0.35); }
+.h-card { font-size: clamp(22px, 2.2vw, 28px); color: var(--frost); }
+.lead {
+  font-size: clamp(18px, 1.6vw, 21px); font-weight: 500; line-height: 1.55;
+  color: var(--text-2);
+  max-width: 58ch;
+  text-wrap: pretty;
+}
+.body-text { color: var(--text-2); max-width: 62ch; text-wrap: pretty; }
+.body-text + .body-text { margin-top: 14px; }
+.muted { color: var(--text-3); }
+.mono { font-family: var(--f-mono); }
+code { font-family: inherit; font-weight: 700; color: var(--brass-hi); white-space: nowrap; }
+.link { color: var(--ice); text-decoration: underline; text-decoration-color: rgba(168, 230, 255, 0.4); text-underline-offset: 4px; text-decoration-thickness: 1.5px; transition: color 0.2s, text-decoration-color 0.2s; }
+.link:hover { color: var(--frost); text-decoration-color: var(--frost); }
+
+/* ── фактуры и атмосфера ─────────────────────────────────── */
+.bp-grid {
+  position: absolute; inset: 0; pointer-events: none;
+  background-image:
+    linear-gradient(rgba(130, 170, 255, 0.075) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(130, 170, 255, 0.075) 1px, transparent 1px),
+    linear-gradient(rgba(130, 170, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(130, 170, 255, 0.035) 1px, transparent 1px);
+  background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px;
+  background-position: center top;
+  -webkit-mask-image: radial-gradient(ellipse 70% 70% at 50% 45%, #000 30%, transparent 78%);
+  mask-image: radial-gradient(ellipse 70% 70% at 50% 45%, #000 30%, transparent 78%);
+}
+.stars {
+  position: absolute; inset: 0; pointer-events: none; opacity: 0.85;
+  background-image:
+    radial-gradient(1.5px 1.5px at 12% 18%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 28% 62%, #cfe6ff 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 44% 30%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 63% 12%, #ffe9c2 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 78% 48%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 88% 22%, #cfe6ff 50%, transparent 51%),
+    radial-gradient(1px 1px at 6% 82%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 54% 86%, #cfe6ff 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 94% 76%, #fff 50%, transparent 51%);
+  background-size: 520px 420px;
+}
+html[data-effects='on'] .stars { animation: twinkle 6s ease-in-out infinite alternate; }
+@keyframes twinkle { from { opacity: 0.45; } to { opacity: 0.95; } }
+
+/* пиксельный сугроб: переход между сценами */
+.drift {
+  position: absolute; left: 0; right: 0; height: 56px; pointer-events: none; z-index: 3;
+  background: var(--drift-color, var(--ink-1));
+  -webkit-mask: url('/assets/goida/drift.svg') bottom / 640px 56px repeat-x;
+  mask: url('/assets/goida/drift.svg') bottom / 640px 56px repeat-x;
+}
+.drift-top { top: -1px; transform: scaleY(-1); }
+.drift-bottom { bottom: -1px; }
+
+/* латунная рейка с заклёпками */
+.rail-brass {
+  height: 14px; position: relative;
+  background:
+    radial-gradient(circle at 50% 50%, var(--brass-pale) 0 1.5px, var(--brass-lo) 2px 3px, transparent 3.5px) 0 50% / 44px 14px repeat-x,
+    linear-gradient(180deg, var(--brass-hi), var(--brass) 45%, var(--brass-lo) 55%, #6b3f12);
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.45), 0 -1px 0 rgba(255, 240, 200, 0.25);
+}
+
+/* появление при прокрутке: без JS и при выключенных эффектах всё видно сразу */
+html[data-effects='on'][data-reveal='ready'] [data-reveal] {
+  opacity: 0;
+  transform: translate3d(0, 28px, 0) scale(0.985);
+  filter: blur(6px);
+  transition: opacity 0.9s var(--ease), transform 1s var(--ease), filter 0.9s var(--ease);
+  transition-delay: calc(var(--d, 0) * 90ms);
+}
+html[data-effects='on'][data-reveal='ready'] [data-reveal='left'] { transform: translate3d(-36px, 0, 0); }
+html[data-effects='on'][data-reveal='ready'] [data-reveal='right'] { transform: translate3d(36px, 0, 0); }
+html[data-effects='on'][data-reveal='ready'] [data-reveal='zoom'] { transform: scale(0.94); }
+html[data-effects='on'][data-reveal='ready'] [data-reveal].is-in { opacity: 1; transform: none; filter: none; }
+
+.page-enter { animation: page-in 0.5s var(--ease) both; }
+@keyframes page-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .glass, .site-header.is-solid { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; background: var(--ink-2) !important; }
+}
+@media (forced-colors: active) {
+  .btn, .srv-row { border: 2px solid ButtonText !important; forced-color-adjust: none; }
+  body::after, .drift, .stars, .bp-grid { display: none; }
+}
+@media (pointer: coarse) {
+  body::after { display: none; }
+}

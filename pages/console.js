@@ -139,7 +139,8 @@ export default function ConsolePage() {
   return (
     <>
       <Head>
-        <title>Гойдакрафт — Консоль сервера</title>
+        <title>Гойдакрафт: консоль сервера</title>
+        <meta name="robots" content="noindex, nofollow" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <link rel="icon" type="image/png" href="/assets/img/goidalogo.png" />
       </Head>
@@ -149,18 +150,17 @@ export default function ConsolePage() {
           <div className="panel access-denied">
             <h2>Доступ ограничен</h2>
             <p>Откройте консоль через страницу модов.</p>
-            <button className="btn" onClick={() => window.location.href = '/mods'}>Вернуться к модам</button>
+            <button className="btn" onClick={() => window.location.href = '/mods/'}>Вернуться к модам</button>
           </div>
         </section>
       ) : (
         <>
           <section className="page-head">
-            <div className="deco-gear gear-host gear-spin" data-r="84" data-color="#8a6a1f" data-highlight="#c89b3c" style={{ left: '5%', top: '24%' }} />
-            <div className="deco-gear gear-host gear-spin ccw" data-r="48" data-color="#8a6a1f" data-highlight="#c89b3c" style={{ right: '9%', top: '28%' }} />
             <h1>ADMIN CONSOLE</h1>
+            <p className="console-disclaimer">Декоративная консоль-пасхалка: метрики и журнал вымышлены и не связаны с сервером.</p>
           </section>
 
-          <main className="admin-wrap">
+          <div className="admin-wrap">
             <div className="admin-grid">
               <aside className="panel side-panel">
                 <div>
@@ -203,7 +203,7 @@ export default function ConsolePage() {
                 </form>
               </section>
             </div>
-          </main>
+          </div>
         </>
       )}
     </>
