@@ -381,7 +381,7 @@ html[data-effects='on'] .lake[data-phase='turned'] .lake-guest img { animation: 
 .paper-card:hover .paper-sheet { transform: rotate(0deg) translateY(-6px); }
 .paper-sheet::before { content: ''; position: absolute; left: 50%; top: -14px; width: 26px; height: 26px; margin-left: -13px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ff8d9b, #c22a40 60%, #5a0a18); box-shadow: 0 4px 6px rgba(0, 0, 0, 0.5); }
 .paper-sheet::after { content: ''; position: absolute; inset: auto -10px -12px 10px; height: 100%; z-index: -1; border-radius: 4px; background: #d9c597; transform: rotate(4deg); box-shadow: 0 20px 40px -20px rgba(0, 0, 0, 0.8); }
-.paper-mast { font-family: var(--f-title); font-weight: 400; font-size: clamp(36px, 3.8vw, 50px); line-height: 1; letter-spacing: 0.02em; justify-self: stretch; text-align: center; }
+.paper-mast { font-family: var(--f-title); font-weight: 400; font-size: clamp(36px, 3.8vw, 50px); line-height: 1; padding: 0.36em 0 0.18em; letter-spacing: 0.02em; justify-self: stretch; text-align: center; }
 .paper-sub { justify-self: stretch; text-align: center; font-size: 15px; font-weight: 600; color: #5a4024; }
 .paper-rule { justify-self: stretch; height: 6px; border-top: 2px solid var(--paper-ink); border-bottom: 1px solid var(--paper-ink); margin: 6px 0 8px; }
 .paper-num { font-family: var(--f-title); font-size: 30px; color: #8a1c2c; }

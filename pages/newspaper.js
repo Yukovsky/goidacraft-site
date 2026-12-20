@@ -110,7 +110,7 @@ export default function NewspaperPage() {
         <div className="desk" aria-hidden="true" />
         <div className="wrap press">
           {!published ? (
-            <article className="sheet" aria-labelledby="soon-title" style={{ maxWidth: 740, margin: '0 auto' }}>
+            <article className="sheet" aria-labelledby="soon-title" style={{ gridColumn: '1 / -1', width: '100%', maxWidth: 740, margin: '0 auto' }}>
               <header className="sheet-head">
                 <div className="sheet-line">
                   <span>Сезон «Мёртвый снег»</span>
